@@ -36,7 +36,7 @@
     },
     "publish": {
       "provider": "github",
-      "owner": "0x3k3h",
+      "owner": "Scott169",
       "repo": "TorNode"
     }
   },
