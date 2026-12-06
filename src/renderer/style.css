@@ -6,7 +6,8 @@
   --border-hover: #4a4a4a;
   --text: #f5f5f5;
   --text-dim: #9a9a9a;
-  --text-faint: #5c5c5c;
+  --text-dim-2: #c1c1c1;
+  --text-faint: #878787;
   --white: #ffffff;
   --danger: #ffffff;
   --danger-bg: #1a0000;
@@ -239,7 +240,7 @@ label {
   font-weight: 600;
   letter-spacing: 0.4px;
   text-transform: uppercase;
-  color: var(--text-faint);
+  color: var(--text-dim-2);
   margin: 16px 0 6px;
 }
 label:first-child { margin-top: 0; }
@@ -263,7 +264,7 @@ input[aria-invalid="true"] {
   border-color: var(--danger-border);
 }
 .field-error {
-  color: #f0a0a0;
+  color: #fcd2d2;
   font-size: 12px;
   line-height: 1.4;
   margin-top: 6px;
