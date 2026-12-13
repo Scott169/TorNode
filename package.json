@@ -1,7 +1,7 @@
 {
   "name": "tornode",
   "productName": "TorNode",
-  "version": "0.2.3-beta.2",
+  "version": "0.2.3-beta.3",
   "description": "One-click self-hosted Tor relay/bridge manager",
   "main": "src/main.js",
   "author": "HERMEiAS",
@@ -37,7 +37,8 @@
     "publish": {
       "provider": "github",
       "owner": "Scott169",
-      "repo": "TorNode"
+      "repo": "TorNode",
+      "releaseType": "prerelease"
     }
   },
   "allowScripts": {
