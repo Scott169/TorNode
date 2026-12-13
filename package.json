@@ -11,12 +11,12 @@
     "dist": "electron-builder"
   },
   "devDependencies": {
-    "electron": "^31.0.0",
-    "electron-builder": "^24.13.3"
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.1"
   },
   "dependencies": {
     "extract-zip": "^2.0.1",
-    "tar": "^6.2.0"
+    "tar": "^8.1.8"
   },
   "build": {
     "appId": "org.hermeias.tornode",
