@@ -1,5 +1,6 @@
 const app = document.getElementById('app');
 const statusPill = document.getElementById('statusPill');
+const LOG_STORAGE_KEY = 'tornode:last-session-log';
 
 const state = {
   step: 'loading', // loading | fetchBinary | wizard | review | dashboard
@@ -19,9 +20,44 @@ const state = {
   running: false,
   fetchProgress: 0,
   logLines: [],
+  logSession: 'current',
   traffic: null, // { live, sessionRead, sessionWritten, lifetimeRead, lifetimeWritten }
   hasSavedConfig: false,
 };
+
+function persistLog() {
+  try {
+    localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(state.logLines));
+  } catch {
+    // Storage is only a convenience; it must not affect relay logging.
+  }
+}
+
+function restoreLastLog() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LOG_STORAGE_KEY) || 'null');
+    if (Array.isArray(saved)) {
+      state.logLines = saved;
+      state.logSession = 'previous';
+    }
+  } catch {
+    // Ignore malformed historical logs.
+  }
+}
+
+function beginLogSession() {
+  const previous = state.logLines;
+  state.logLines = [];
+  state.logSession = 'current';
+  persistLog();
+  return previous;
+}
+
+function restoreLogSession(previous) {
+  state.logLines = previous;
+  state.logSession = 'previous';
+  persistLog();
+}
 
 function setPill(text, cls) {
   statusPill.textContent = text;
@@ -371,13 +407,16 @@ function renderReview() {
     render();
   };
   document.getElementById('launchBtn').onclick = async () => {
+    let previousLog = null;
     try {
       await window.torAPI.generateConfig(currentConfigOptions());
+      previousLog = beginLogSession();
       await window.torAPI.start(currentConfigOptions());
       state.running = true;
       state.step = 'dashboard';
       render();
     } catch (e) {
+      if (previousLog !== null) restoreLogSession(previousLog);
       alert(e.message || String(e));
     }
   };
@@ -423,11 +462,14 @@ function renderDashboard() {
         <button class="${state.running ? 'danger' : 'primary'}" id="toggleBtn">${state.running ? 'Stop relay' : 'Start relay'}</button>
         <button id="reconfigBtn">Change configuration</button>
       </div>
-      <label style="margin-top:20px;">Log output</label>
-      <div class="log" id="logBox">${state.logLines.join('')}</div>
+      <label style="margin-top:20px;">Log output <span class="dim">(${state.running ? 'current session' : state.logSession === 'previous' ? 'previous session' : 'last session'})</span></label>
+      <div class="log" id="logBox"></div>
     </div>
   `;
   const logBox = document.getElementById('logBox');
+  // Use textContent so log lines can never be interpreted as HTML, and so the
+  // initial dashboard render uses the exact same path as live updates.
+  logBox.textContent = state.logLines.join('');
   logBox.scrollTop = logBox.scrollHeight;
 
   document.getElementById('toggleBtn').onclick = async () => {
@@ -435,8 +477,14 @@ function renderDashboard() {
       await window.torAPI.stop();
       state.running = false;
     } else {
-      await window.torAPI.start();
-      state.running = true;
+      const previousLog = beginLogSession();
+      try {
+        await window.torAPI.start();
+        state.running = true;
+      } catch (e) {
+        restoreLogSession(previousLog);
+        return alert(e.message || String(e));
+      }
     }
     render();
   };
@@ -453,6 +501,7 @@ function renderDashboard() {
 window.torAPI.onLog((line) => {
   state.logLines.push(line);
   if (state.logLines.length > 500) state.logLines.shift();
+  persistLog();
   if (state.step === 'dashboard') {
     const logBox = document.getElementById('logBox');
     if (logBox) {
@@ -469,6 +518,7 @@ window.torAPI.onFetchProgress((p) => {
 });
 
 async function init() {
+  restoreLastLog();
   const savedConfig = await window.torAPI.lastConfig();
   if (savedConfig) {
     Object.assign(state, {
