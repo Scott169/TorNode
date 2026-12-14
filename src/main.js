@@ -25,6 +25,14 @@ function createWindow() {
   mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 }
 
+// Tor's notice log is configured as a file in torrc. Forward both process
+// output and the file tail through one stable listener so the renderer keeps
+// receiving late bootstrap/reachability notices without duplicate callbacks
+// after a restart.
+torProcess.onLog((line) => {
+  if (mainWindow) mainWindow.webContents.send('tor:log', line);
+});
+
 app.whenReady().then(() => {
   torBinary.ensureDirs();
   createWindow();
@@ -122,10 +130,7 @@ ipcMain.handle('tor:start', async (_e, opts) => {
   if (!currentTorPath) currentTorPath = torBinary.systemTorPath();
   if (!currentTorPath) throw new Error('Tor binary not found');
   if (!fs.existsSync(torBinary.TORRC_PATH)) throw new Error('No torrc generated yet');
-  torProcess.onLog((line) => {
-    if (mainWindow) mainWindow.webContents.send('tor:log', line);
-  });
-  torProcess.start(currentTorPath, torBinary.TORRC_PATH);
+  torProcess.start(currentTorPath, torBinary.TORRC_PATH, torBinary.LOG_PATH);
   // Give Tor a moment to reject an invalid configuration before remembering it.
   // A later Tor runtime failure should not erase the last known-good form values.
   if (opts) {
